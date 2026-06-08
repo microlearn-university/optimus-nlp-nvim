@@ -15,13 +15,14 @@ No separate terminal. No context switching. Just PyTorch, in your editor.
 - **Self-checking tests** — each test suite independently recomputes expected values from first principles, so passing means your code is *actually* correct, not just consistent with itself
 - **Progressive hints** — `:OptimusHint` reveals hints one at a time, from conceptual nudges to (if you need it) the exact line of code
 - **Persistent progress** — working copies and completion state saved to `~/.local/share/nvim/optimus-nvim/`; `:OptimusReset` restores any exercise to its original state
+- **Zero-setup PyTorch** — no `torch`? optimus.nvim builds an isolated virtualenv and installs it for you, automatically, in the background, the first time you open an exercise — your system Python is never touched
 - **Exercise picker** — `:Optimus` opens a `vim.ui.select` list of all exercises with completion markers
 - **Capstone with teeth** — the final exercise trains a real model and is graded against both overall accuracy *and* accuracy on the genuinely-hard cases, so a model that learned nothing can't sneak through
 
 ## Requirements
 
 - Neovim 0.9+
-- `python3` in `PATH`, with `torch` installed (`pip install torch`) — no GPU required, everything here is small enough to train on a CPU in seconds
+- `python3` in `PATH` — that's it. If `torch` isn't already installed, optimus.nvim sets up an isolated virtualenv and installs it for you the first time you open an exercise (see below). No GPU required — everything here is small enough to train on a CPU in seconds.
 
 ## Installation
 
@@ -91,6 +92,15 @@ Exercises are checked automatically on every `:w`.
 | 9  | Capstone: Train a Letter-Counting Transformer | end-to-end training & evaluation on real data |
 
 ## How it works
+
+### Environment setup (automatic)
+
+The first time you open an exercise, optimus.nvim checks whether a Python with `torch` is available:
+
+- If your system `python3` already has `torch`, it's used directly — nothing else happens.
+- Otherwise, optimus.nvim creates an isolated virtualenv at `~/.local/share/nvim/optimus-nvim/venv` and installs `torch` into *that*, automatically, in the background, with progress notifications along the way. This happens once — typically a minute or two — and your system Python is never modified. Every exercise after that runs against the cached, ready environment instantly.
+
+### Exercises
 
 When you open an exercise, optimus.nvim copies it to `~/.local/share/nvim/optimus-nvim/exercises/` — the original is never modified. A floating window shows the exercise description and any hints you've unlocked.
 

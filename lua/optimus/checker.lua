@@ -5,6 +5,8 @@
 -- trains a small Transformer and can take up to ~30s on a slow machine —
 -- the timeout below is sized generously around that, not the common case.
 
+local env = require('optimus.env')
+
 local M = {}
 
 local TIMEOUT_MS = 280000
@@ -54,60 +56,65 @@ local function summary_line(lines)
 end
 
 -- Run the exercise at `filepath` and call callback(ok, diagnostics, message).
+--
+-- First makes sure a Python with `torch` is ready (see optimus.env) — on a
+-- fresh install this may mean creating a virtualenv and installing torch
+-- into it, which can take a few minutes the first time. Every check after
+-- that resolves immediately against the cached environment.
 function M.check(filepath, callback)
-  local py = vim.fn.executable('python3') == 1 and 'python3'
-    or vim.fn.executable('python') == 1 and 'python' or nil
-  if not py then
-    callback(false, {}, 'python3 not found in PATH — is Python installed?')
-    return
-  end
+  env.ensure(function(_, py)
+    if not py then
+      callback(false, {}, 'no usable python3 found — install Python 3 and try again')
+      return
+    end
 
-  local out = {}
-  local done, timed_out = false, false
+    local out = {}
+    local done, timed_out = false, false
 
-  local job_id = vim.fn.jobstart({ py, filepath }, {
-    cwd             = vim.fn.fnamemodify(filepath, ':h'),
-    stdout_buffered = true,
-    stderr_buffered = true,
-    on_stdout = function(_, data)
-      for _, l in ipairs(data or {}) do
-        if l ~= '' then table.insert(out, l) end
-      end
-    end,
-    on_stderr = function(_, data)
-      for _, l in ipairs(data or {}) do
-        if l ~= '' then table.insert(out, l) end
-      end
-    end,
-    on_exit = function(_, code)
-      if done then return end
-      done = true
-      vim.schedule(function()
-        if timed_out then
-          callback(false, {}, 'timed out — possible infinite loop, or a stuck training run')
-          return
+    local job_id = vim.fn.jobstart({ py, filepath }, {
+      cwd             = vim.fn.fnamemodify(filepath, ':h'),
+      stdout_buffered = true,
+      stderr_buffered = true,
+      on_stdout = function(_, data)
+        for _, l in ipairs(data or {}) do
+          if l ~= '' then table.insert(out, l) end
         end
-        if code == 0 then
-          callback(true, {}, summary_line(out) or 'All tests pass!')
-          return
+      end,
+      on_stderr = function(_, data)
+        for _, l in ipairs(data or {}) do
+          if l ~= '' then table.insert(out, l) end
         end
-        local diags, tb_msg = parse_output(out, filepath)
-        local summary = summary_line(out)
-        local msg = summary or tb_msg or 'Tests failed'
-        callback(false, diags, msg)
-      end)
-    end,
-  })
+      end,
+      on_exit = function(_, code)
+        if done then return end
+        done = true
+        vim.schedule(function()
+          if timed_out then
+            callback(false, {}, 'timed out — possible infinite loop, or a stuck training run')
+            return
+          end
+          if code == 0 then
+            callback(true, {}, summary_line(out) or 'All tests pass!')
+            return
+          end
+          local diags, tb_msg = parse_output(out, filepath)
+          local summary = summary_line(out)
+          local msg = summary or tb_msg or 'Tests failed'
+          callback(false, diags, msg)
+        end)
+      end,
+    })
 
-  if job_id > 0 then
-    vim.defer_fn(function()
-      if done then return end
-      timed_out = true
-      pcall(vim.fn.jobstop, job_id)
-    end, TIMEOUT_MS)
-  else
-    callback(false, {}, 'failed to start python3 — is it on your PATH?')
-  end
+    if job_id > 0 then
+      vim.defer_fn(function()
+        if done then return end
+        timed_out = true
+        pcall(vim.fn.jobstop, job_id)
+      end, TIMEOUT_MS)
+    else
+      callback(false, {}, 'failed to start ' .. py)
+    end
+  end)
 end
 
 return M

@@ -5,6 +5,7 @@ local checker   = require('optimus.checker')
 local ui        = require('optimus.ui')
 local progress  = require('optimus.progress')
 local chat      = require('optimus.chat')
+local env       = require('optimus.env')
 
 local state = {
   idx         = 1,
@@ -60,6 +61,7 @@ end
 
 function M.open(idx)
   setup_highlights()
+  env.prefetch()  -- get torch ready in the background before the user even saves
   idx = math.max(1, math.min(idx or state.idx, #exercises))
   state.idx         = idx
   state.hints_shown = 0
