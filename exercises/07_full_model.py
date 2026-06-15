@@ -23,9 +23,12 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from typing import List, Optional, Tuple
 
 
-def attention(Q, K, V, mask=None):
+def attention(
+    Q: torch.Tensor, K: torch.Tensor, V: torch.Tensor, mask: Optional[torch.Tensor] = None
+) -> Tuple[torch.Tensor, torch.Tensor]:
     """Reference scaled dot-product attention — provided, do not edit."""
     d_k = Q.shape[-1]
     scores = Q @ K.transpose(-2, -1) / (d_k ** 0.5)
@@ -37,7 +40,7 @@ def attention(Q, K, V, mask=None):
 
 class TransformerBlock(nn.Module):
     """Provided — a working Transformer encoder layer (your Exercise 5)."""
-    def __init__(self, d_model, d_internal):
+    def __init__(self, d_model: int, d_internal: int) -> None:
         super().__init__()
         self.q_proj = nn.Linear(d_model, d_internal)
         self.k_proj = nn.Linear(d_model, d_internal)
@@ -45,7 +48,7 @@ class TransformerBlock(nn.Module):
         self.ff1 = nn.Linear(d_model, d_internal)
         self.ff2 = nn.Linear(d_internal, d_model)
 
-    def forward(self, x, mask=None):
+    def forward(self, x: torch.Tensor, mask: Optional[torch.Tensor] = None) -> Tuple[torch.Tensor, torch.Tensor]:
         Q, K, V = self.q_proj(x), self.k_proj(x), self.v_proj(x)
         context, attn = attention(Q, K, V, mask=mask)
         res1 = x + context
@@ -53,7 +56,7 @@ class TransformerBlock(nn.Module):
         return out, attn
 
 
-def sinusoidal_positional_encoding(seq_len, d_model):
+def sinusoidal_positional_encoding(seq_len: int, d_model: int) -> torch.Tensor:
     """Provided — a working positional encoding (your Exercise 6)."""
     pe = torch.zeros(seq_len, d_model)
     position = torch.arange(seq_len).unsqueeze(1).float()
@@ -65,14 +68,22 @@ def sinusoidal_positional_encoding(seq_len, d_model):
 
 
 class TinyTransformer(nn.Module):
-    def __init__(self, vocab_size, num_positions, d_model, d_internal, num_classes, num_layers):
+    def __init__(
+        self,
+        vocab_size: int,
+        num_positions: int,
+        d_model: int,
+        d_internal: int,
+        num_classes: int,
+        num_layers: int,
+    ) -> None:
         super().__init__()
         self.emb = nn.Embedding(vocab_size, d_model)
         self.register_buffer("pos_encoding", sinusoidal_positional_encoding(num_positions, d_model))
         self.layers = nn.ModuleList([TransformerBlock(d_model, d_internal) for _ in range(num_layers)])
         self.output_layer = nn.Linear(d_model, num_classes)
 
-    def forward(self, token_ids):
+    def forward(self, token_ids: torch.Tensor) -> Tuple[torch.Tensor, List[torch.Tensor]]:
         """
         :param token_ids: LongTensor [seq_len] of vocabulary indices
         :return: (log_probs [seq_len, num_classes],

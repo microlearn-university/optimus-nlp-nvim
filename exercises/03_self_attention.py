@@ -21,9 +21,12 @@
 
 import torch
 import torch.nn as nn
+from typing import Optional, Tuple
 
 
-def attention(Q, K, V, mask=None):
+def attention(
+    Q: torch.Tensor, K: torch.Tensor, V: torch.Tensor, mask: Optional[torch.Tensor] = None
+) -> Tuple[torch.Tensor, torch.Tensor]:
     """Reference scaled dot-product attention — provided, do not edit."""
     d_k = Q.shape[-1]
     scores = Q @ K.transpose(-2, -1) / (d_k ** 0.5)
@@ -34,7 +37,7 @@ def attention(Q, K, V, mask=None):
 
 
 class SelfAttention(nn.Module):
-    def __init__(self, d_model, d_internal):
+    def __init__(self, d_model: int, d_internal: int) -> None:
         """
         :param d_model: dimension of the input/output vectors
         :param d_internal: dimension of the queries and keys
@@ -47,7 +50,7 @@ class SelfAttention(nn.Module):
         super().__init__()
         raise NotImplementedError("create self.q_proj, self.k_proj, self.v_proj, then delete this line")
 
-    def forward(self, x, mask=None):
+    def forward(self, x: torch.Tensor, mask: Optional[torch.Tensor] = None) -> Tuple[torch.Tensor, torch.Tensor]:
         """
         :param x: [seq_len, d_model]
         :return: (context [seq_len, d_model], attn_weights [seq_len, seq_len])

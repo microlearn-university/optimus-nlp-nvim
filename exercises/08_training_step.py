@@ -29,7 +29,13 @@ import torch.nn.functional as F
 from torch import optim
 
 
-def train_step(model, optimizer, loss_fn, token_ids, targets):
+def train_step(
+    model: nn.Module,
+    optimizer: optim.Optimizer,
+    loss_fn: nn.Module,
+    token_ids: torch.Tensor,
+    targets: torch.Tensor,
+) -> float:
     raise NotImplementedError(
         "zero_grad -> forward -> compute loss -> backward -> step -> return loss.item()"
     )

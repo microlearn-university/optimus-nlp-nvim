@@ -19,9 +19,12 @@
 # -inf is 0, and the row will renormalize around the remaining entries.)
 
 import torch
+from typing import Optional, Tuple
 
 
-def scaled_dot_product_attention(Q, K, V, mask=None):
+def scaled_dot_product_attention(
+    Q: torch.Tensor, K: torch.Tensor, V: torch.Tensor, mask: Optional[torch.Tensor] = None
+) -> Tuple[torch.Tensor, torch.Tensor]:
     raise NotImplementedError("implement scaled_dot_product_attention")
 
 

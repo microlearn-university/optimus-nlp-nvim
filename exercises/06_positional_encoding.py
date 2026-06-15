@@ -27,7 +27,7 @@
 import torch
 
 
-def sinusoidal_positional_encoding(seq_len, d_model):
+def sinusoidal_positional_encoding(seq_len: int, d_model: int) -> torch.Tensor:
     raise NotImplementedError("implement the sin/cos positional encoding formula")
 
 

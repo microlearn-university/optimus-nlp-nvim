@@ -28,7 +28,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 
-def add_and_feedforward(x, ff1, ff2):
+def add_and_feedforward(x: torch.Tensor, ff1: nn.Linear, ff2: nn.Linear) -> torch.Tensor:
     raise NotImplementedError("implement output = x + ff2(relu(ff1(x)))")
 
 

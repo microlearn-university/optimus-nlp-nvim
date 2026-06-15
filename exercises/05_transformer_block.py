@@ -19,9 +19,12 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from typing import Optional, Tuple
 
 
-def attention(Q, K, V, mask=None):
+def attention(
+    Q: torch.Tensor, K: torch.Tensor, V: torch.Tensor, mask: Optional[torch.Tensor] = None
+) -> Tuple[torch.Tensor, torch.Tensor]:
     """Reference scaled dot-product attention — provided, do not edit."""
     d_k = Q.shape[-1]
     scores = Q @ K.transpose(-2, -1) / (d_k ** 0.5)
@@ -33,25 +36,25 @@ def attention(Q, K, V, mask=None):
 
 class SelfAttention(nn.Module):
     """Provided — a working self-attention sublayer (your Exercise 3)."""
-    def __init__(self, d_model, d_internal):
+    def __init__(self, d_model: int, d_internal: int) -> None:
         super().__init__()
         self.q_proj = nn.Linear(d_model, d_internal)
         self.k_proj = nn.Linear(d_model, d_internal)
         self.v_proj = nn.Linear(d_model, d_model)
 
-    def forward(self, x, mask=None):
+    def forward(self, x: torch.Tensor, mask: Optional[torch.Tensor] = None) -> Tuple[torch.Tensor, torch.Tensor]:
         Q, K, V = self.q_proj(x), self.k_proj(x), self.v_proj(x)
         return attention(Q, K, V, mask=mask)
 
 
 class TransformerBlock(nn.Module):
-    def __init__(self, d_model, d_internal):
+    def __init__(self, d_model: int, d_internal: int) -> None:
         super().__init__()
         self.self_attn = SelfAttention(d_model, d_internal)
         self.ff1 = nn.Linear(d_model, d_internal)
         self.ff2 = nn.Linear(d_internal, d_model)
 
-    def forward(self, x, mask=None):
+    def forward(self, x: torch.Tensor, mask: Optional[torch.Tensor] = None) -> Tuple[torch.Tensor, torch.Tensor]:
         """
         :param x: [seq_len, d_model]
         :return: (output [seq_len, d_model], attn_weights [seq_len, seq_len])

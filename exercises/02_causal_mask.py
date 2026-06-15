@@ -24,7 +24,7 @@
 import torch
 
 
-def build_causal_mask(seq_len):
+def build_causal_mask(seq_len: int) -> torch.Tensor:
     raise NotImplementedError("implement build_causal_mask")
 
 

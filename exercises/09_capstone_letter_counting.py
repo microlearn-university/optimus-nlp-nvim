@@ -41,12 +41,13 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch import optim
+from typing import List, Optional, Tuple
 
 
 NUM_EPOCHS = 25
 
 
-def label_sequence(s):
+def label_sequence(s: str) -> List[int]:
     """
     Returns a list of ints, one per character in `s`: the number of times
     that character appears elsewhere in the string (i.e. excluding this very
@@ -59,7 +60,9 @@ def label_sequence(s):
     raise NotImplementedError("for each position i, count occurrences of s[i] in s, minus itself, capped at 2")
 
 
-def train_letter_counter(train_strings, dev_strings, vocab_index):
+def train_letter_counter(
+    train_strings: List[str], dev_strings: List[str], vocab_index
+) -> Tuple["TinyTransformer", float]:
     """
     :param train_strings: list of strings, all the same length
     :param dev_strings: list of strings, all the same length
@@ -77,7 +80,9 @@ def train_letter_counter(train_strings, dev_strings, vocab_index):
 # Everything below this line (until the test section) is given — it's exactly
 # what you built across Exercises 1, 3, 5, 6, and 7, wired together.
 
-def attention(Q, K, V, mask=None):
+def attention(
+    Q: torch.Tensor, K: torch.Tensor, V: torch.Tensor, mask: Optional[torch.Tensor] = None
+) -> Tuple[torch.Tensor, torch.Tensor]:
     d_k = Q.shape[-1]
     scores = Q @ K.transpose(-2, -1) / (d_k ** 0.5)
     if mask is not None:
@@ -86,7 +91,7 @@ def attention(Q, K, V, mask=None):
     return attn @ V, attn
 
 
-def sinusoidal_positional_encoding(seq_len, d_model):
+def sinusoidal_positional_encoding(seq_len: int, d_model: int) -> torch.Tensor:
     pe = torch.zeros(seq_len, d_model)
     position = torch.arange(seq_len).unsqueeze(1).float()
     i = torch.arange(0, d_model, 2).float()
@@ -97,7 +102,7 @@ def sinusoidal_positional_encoding(seq_len, d_model):
 
 
 class TransformerBlock(nn.Module):
-    def __init__(self, d_model, d_internal):
+    def __init__(self, d_model: int, d_internal: int) -> None:
         super().__init__()
         self.q_proj = nn.Linear(d_model, d_internal)
         self.k_proj = nn.Linear(d_model, d_internal)
@@ -105,7 +110,7 @@ class TransformerBlock(nn.Module):
         self.ff1 = nn.Linear(d_model, d_internal)
         self.ff2 = nn.Linear(d_internal, d_model)
 
-    def forward(self, x, mask=None):
+    def forward(self, x: torch.Tensor, mask: Optional[torch.Tensor] = None) -> Tuple[torch.Tensor, torch.Tensor]:
         Q, K, V = self.q_proj(x), self.k_proj(x), self.v_proj(x)
         context, attn = attention(Q, K, V, mask=mask)
         res1 = x + context
@@ -114,14 +119,22 @@ class TransformerBlock(nn.Module):
 
 
 class TinyTransformer(nn.Module):
-    def __init__(self, vocab_size, num_positions, d_model, d_internal, num_classes, num_layers):
+    def __init__(
+        self,
+        vocab_size: int,
+        num_positions: int,
+        d_model: int,
+        d_internal: int,
+        num_classes: int,
+        num_layers: int,
+    ) -> None:
         super().__init__()
         self.emb = nn.Embedding(vocab_size, d_model)
         self.register_buffer("pos_encoding", sinusoidal_positional_encoding(num_positions, d_model))
         self.layers = nn.ModuleList([TransformerBlock(d_model, d_internal) for _ in range(num_layers)])
         self.output_layer = nn.Linear(d_model, num_classes)
 
-    def forward(self, token_ids):
+    def forward(self, token_ids: torch.Tensor) -> Tuple[torch.Tensor, List[torch.Tensor]]:
         x = self.emb(token_ids)
         x = x + self.pos_encoding[: x.shape[0]]
         attn_maps = []
