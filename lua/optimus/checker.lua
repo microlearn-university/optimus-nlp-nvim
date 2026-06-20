@@ -43,8 +43,9 @@ local function parse_output(lines, filepath)
   return diags, msg_from_traceback
 end
 
--- unittest prints a final "OK" / "FAILED (...)" / "Ran N tests..." summary —
--- that is the most useful one-line status to surface.
+-- unittest prints a final "OK" / "FAILED (...)" / "Ran N tests..." summary.
+-- Used as a fallback when parse_output can't find a specific error line
+-- (e.g. the test process crashed before unittest could report one).
 local function summary_line(lines)
   for i = #lines, 1, -1 do
     local l = lines[i]
@@ -98,8 +99,7 @@ function M.check(filepath, callback)
             return
           end
           local diags, tb_msg = parse_output(out, filepath)
-          local summary = summary_line(out)
-          local msg = summary or tb_msg or 'Tests failed'
+          local msg = tb_msg or summary_line(out) or 'Tests failed'
           callback(false, diags, msg)
         end)
       end,
