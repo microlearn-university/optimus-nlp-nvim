@@ -12,4 +12,5 @@ vim.api.nvim_create_user_command('OptimusProgress', function()    load().show_pr
 vim.api.nvim_create_user_command('OptimusReset',    function()    load().reset()         end, { desc = 'Reset exercise to original' })
 vim.api.nvim_create_user_command('OptimusResetAll', function()    load().reset_all()     end, { desc = 'Reset all exercises and progress' })
 vim.api.nvim_create_user_command('OptimusChat',     function()    load().chat()          end, { desc = 'Chat with Optimus about this exercise' })
+vim.api.nvim_create_user_command('OptimusRepl',     function()    load().repl()          end, { desc = 'Open an IPython REPL using the exercise environment' })
 vim.api.nvim_create_user_command('OptimusUpdate',   function()    load().update()        end, { desc = 'Pull latest optimus.nvim from git' })

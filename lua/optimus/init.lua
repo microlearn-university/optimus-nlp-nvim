@@ -6,6 +6,7 @@ local ui        = require('optimus.ui')
 local progress  = require('optimus.progress')
 local chat      = require('optimus.chat')
 local env       = require('optimus.env')
+local repl      = require('optimus.repl')
 
 local state = {
   idx         = 1,
@@ -152,6 +153,10 @@ function M.chat()
   if not ex then return end
   local filepath = progress.working_file(ex.id, source_path(ex))
   chat.open(ex, filepath)
+end
+
+function M.repl()
+  repl.open()
 end
 
 function M.update()

@@ -168,4 +168,11 @@ function M.prefetch()
   M.ensure(function() end)
 end
 
+-- Exposed so callers (e.g. optimus.repl) can tell whether a resolved python
+-- is our own isolated venv — safe to `pip install` into — or the user's
+-- system python, which we never touch.
+function M.is_own_venv(python)
+  return python ~= nil and python:sub(1, #venv_dir()) == venv_dir()
+end
+
 return M
