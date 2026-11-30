@@ -17,7 +17,7 @@ No separate terminal. No context switching. Just PyTorch, in your editor.
 - **Persistent progress** — working copies and completion state saved to `~/.local/share/nvim/optimus-nvim/`; `:OptimusReset` restores any exercise to its original state
 - **Zero-setup PyTorch** — no `torch`? optimus.nvim builds an isolated virtualenv and installs it for you, automatically, in the background, the first time you open an exercise — your system Python is never touched
 - **Exercise picker** — `:Optimus` opens a `vim.ui.select` list of all exercises with completion markers
-- **REPL** — `:OptimusRepl` drops you into an IPython shell (installed into the isolated venv on first use, falling back to plain `python -i` if unavailable) running against the exact same environment exercises are checked against, for poking at tensors between exercises
+- **REPL** — `:OptimusRepl` drops you into an IPython shell (installed into the isolated venv on first use, falling back to plain `python -i` if unavailable) running against the exact same environment exercises are checked against, with the current exercise's imports, provided helpers, tests and your own code (when it parses) already loaded, so you can poke at things at any point of progress. Run a single test with `TestName.test_method()`, or `TestName.test_method(debug=True)` to print its local variables (tensor shapes, dtypes, small values) and keep them in `dbg` for inspection
 - **Capstone with teeth** — the final exercise trains a real model and is graded against both overall accuracy *and* accuracy on the genuinely-hard cases, so a model that learned nothing can't sneak through
 
 ## Requirements
@@ -74,7 +74,7 @@ Set `ANTHROPIC_API_KEY` in your environment (or pass `chat = { api_key = "..." }
 | `:OptimusReset`    | Reset the current exercise to its original state      |
 | `:OptimusResetAll` | Reset every exercise and all progress                 |
 | `:OptimusChat`     | Chat with Optimus about the current exercise (needs `ANTHROPIC_API_KEY`) |
-| `:OptimusRepl`     | Open an IPython REPL using the same Python environment exercises run against |
+| `:OptimusRepl`     | Open an IPython REPL with the current exercise and its tests preloaded |
 | `:OptimusUpdate`   | Pull the latest version of the plugin via git         |
 
 Exercises are checked automatically on every `:w`.

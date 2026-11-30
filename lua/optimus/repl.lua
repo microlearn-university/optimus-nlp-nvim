@@ -7,9 +7,18 @@ local env = require('optimus.env')
 local M = {}
 
 local state = {
-  buf = nil,
-  win = nil,
+  buf    = nil,
+  win    = nil,
+  source = nil,  -- exercise source the open REPL was loaded with
 }
+
+-- python/optimus_repl.py loads an exercise's provided code and tests (not the
+-- parts the user writes) into the REPL namespace.
+local function bootstrap_path()
+  local info = debug.getinfo(1, 'S')
+  -- source is "@/path/to/lua/optimus/repl.lua" — go up three levels
+  return vim.fn.fnamemodify(info.source:sub(2), ':h:h:h') .. '/python/optimus_repl.py'
+end
 
 local function run(cmd, on_done)
   local job_id = vim.fn.jobstart(cmd, {
@@ -29,34 +38,58 @@ local function install_ipython(python, on_done)
   end)
 end
 
-local function open_terminal(cmd)
+local function open_terminal(cmd, source)
   vim.cmd('botright 15split')
-  state.win = vim.api.nvim_get_current_win()
-  state.buf = vim.api.nvim_create_buf(false, true)
-  vim.api.nvim_win_set_buf(state.win, state.buf)
+  local win = vim.api.nvim_get_current_win()
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_win_set_buf(win, buf)
+  state.win, state.buf, state.source = win, buf, source
 
   vim.fn.termopen(cmd, {
     on_exit = function()
       vim.schedule(function()
-        if state.win and vim.api.nvim_win_is_valid(state.win) then
-          pcall(vim.api.nvim_win_close, state.win, true)
+        -- Only tear down this REPL's own window/state; a replacement REPL may
+        -- already be open by the time this one's job exits.
+        if vim.api.nvim_win_is_valid(win) then
+          pcall(vim.api.nvim_win_close, win, true)
         end
-        state.buf, state.win = nil, nil
+        if state.buf == buf then
+          state.buf, state.win, state.source = nil, nil, nil
+        end
       end)
     end,
   })
-  vim.bo[state.buf].buflisted = false
+  vim.bo[buf].buflisted = false
   vim.cmd('startinsert')
 end
 
 -- Open an IPython REPL (falling back to plain `python -i` if IPython isn't
--- available and can't be installed) in a terminal split. If one is already
--- open, just focus it.
-function M.open()
+-- available and can't be installed) in a terminal split. When `source` (an
+-- exercise's original .py) is given, its imports, provided helpers and tests
+-- are preloaded; when `working` (the user's copy) is also given and parses,
+-- the user's code is loaded on top. If a REPL for the same exercise is already
+-- open, just focus it; if it's for a different exercise, replace it.
+function M.open(source, working)
   if state.win and vim.api.nvim_win_is_valid(state.win) then
-    vim.api.nvim_set_current_win(state.win)
-    vim.cmd('startinsert')
-    return
+    if state.source == source then
+      vim.api.nvim_set_current_win(state.win)
+      vim.cmd('startinsert')
+      return
+    end
+    local old_buf = state.buf
+    pcall(vim.api.nvim_win_close, state.win, true)
+    if old_buf and vim.api.nvim_buf_is_valid(old_buf) then
+      pcall(vim.api.nvim_buf_delete, old_buf, { force = true })
+    end
+    state.buf, state.win, state.source = nil, nil, nil
+  end
+
+  local script = source and { bootstrap_path(), source, working } or {}
+  local function start_ipython(python)
+    open_terminal(vim.list_extend({ python, '-m', 'IPython', '-i' }, script), source)
+  end
+  local function start_plain(python)
+    open_terminal(vim.list_extend({ python, '-i' }, script), source)
   end
 
   env.ensure(function(ok, python, err)
@@ -67,14 +100,14 @@ function M.open()
 
     has_ipython(python, function(has)
       if has then
-        open_terminal({ python, '-m', 'IPython' })
+        start_ipython(python)
       elseif env.is_own_venv(python) then
         install_ipython(python, function(installed)
           if installed then
-            open_terminal({ python, '-m', 'IPython' })
+            start_ipython(python)
           else
             vim.notify('[optimus] could not install IPython — falling back to plain python REPL', vim.log.levels.WARN)
-            open_terminal({ python, '-i' })
+            start_plain(python)
           end
         end)
       else
@@ -83,7 +116,7 @@ function M.open()
           .. '(pip install ipython for a nicer one)',
           vim.log.levels.WARN
         )
-        open_terminal({ python, '-i' })
+        start_plain(python)
       end
     end)
   end)

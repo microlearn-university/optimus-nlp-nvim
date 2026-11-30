@@ -156,7 +156,9 @@ function M.chat()
 end
 
 function M.repl()
-  repl.open()
+  local ex = exercises[state.idx]
+  if not ex then return repl.open() end
+  repl.open(source_path(ex), progress.working_file(ex.id, source_path(ex)))
 end
 
 function M.update()
