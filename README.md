@@ -18,6 +18,7 @@ No separate terminal. No context switching. Just PyTorch, in your editor.
 - **Zero-setup PyTorch** — no `torch`? optimus.nvim builds an isolated virtualenv and installs it for you, automatically, in the background, the first time you open an exercise — your system Python is never touched
 - **Exercise picker** — `:Optimus` opens a `vim.ui.select` list of all exercises with completion markers
 - **REPL** — `:OptimusRepl` drops you into an IPython shell (installed into the isolated venv on first use, falling back to plain `python -i` if unavailable) running against the exact same environment exercises are checked against, with the current exercise's imports, provided helpers, tests and your own code (when it parses) already loaded, so you can poke at things at any point of progress. Run a single test with `TestName.test_method()`, or `TestName.test_method(debug=True)` to print its local variables (tensor shapes, dtypes, small values) and keep them in `dbg` for inspection
+- **Play with your model** — once the capstone passes, `:OptimusPlay` runs the model you trained on strings you type and shows its prediction for each character next to the right answer, with the attention map behind it. Letters outside the vocabulary or strings longer than the model's positional encoding fail with an explanation of why, instead of being blocked
 - **Capstone with teeth** — the final exercise trains a real model and is graded against both overall accuracy *and* accuracy on the genuinely-hard cases, so a model that learned nothing can't sneak through
 
 ## Requirements
@@ -75,6 +76,7 @@ Set `ANTHROPIC_API_KEY` in your environment (or pass `chat = { api_key = "..." }
 | `:OptimusResetAll` | Reset every exercise and all progress                 |
 | `:OptimusChat`     | Chat with Optimus about the current exercise (needs `ANTHROPIC_API_KEY`) |
 | `:OptimusRepl`     | Open an IPython REPL with the current exercise and its tests preloaded |
+| `:OptimusPlay`     | Try your trained capstone model on your own strings (after exercise 9 passes) |
 | `:OptimusUpdate`   | Pull the latest version of the plugin via git         |
 
 Exercises are checked automatically on every `:w`.
@@ -117,6 +119,10 @@ which runs the exercise's own `unittest` suite. If a test fails, the final line 
 Most exercises finish in well under a second. The capstone (#9) actually trains a small Transformer on real data — that one can take up to half a minute on a slow machine, which is normal.
 
 Progress is written to `~/.local/share/nvim/optimus-nvim/progress.json`.
+
+### Playing with the capstone model
+
+`:OptimusPlay` trains your capstone model once, the same way the test does (same data, same seeds), and caches the weights in `~/.local/share/nvim/optimus-nvim/play/`. Later runs load the cache in under a second; editing exercise 9 retrains on the next `:OptimusPlay`. In the result window, `i` prompts for a new string, `r` plays a random one, and `q` closes it.
 
 ## Why this task?
 

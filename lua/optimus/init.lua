@@ -7,6 +7,7 @@ local progress  = require('optimus.progress')
 local chat      = require('optimus.chat')
 local env       = require('optimus.env')
 local repl      = require('optimus.repl')
+local play      = require('optimus.play')
 
 local state = {
   idx         = 1,
@@ -109,10 +110,17 @@ function M.check()
   checker.check(filepath, function(ok, diags, message)
     state.checking = false
     vim.diagnostic.set(ns(), state.buf or 0, diags, {})
+    local first_pass = ok and not progress.is_complete(ex.id)
     if ok then
       progress.mark_complete(ex.id)
     end
     ui.echo_result(ok, message)
+    if first_pass and state.idx == #exercises then
+      vim.defer_fn(function()
+        vim.notify('[optimus] 🤖 your model is trained — try it on your own strings with :OptimusPlay',
+          vim.log.levels.INFO)
+      end, 1500)
+    end
   end)
 end
 
@@ -159,6 +167,12 @@ function M.repl()
   local ex = exercises[state.idx]
   if not ex then return repl.open() end
   repl.open(source_path(ex), progress.working_file(ex.id, source_path(ex)))
+end
+
+function M.play()
+  setup_highlights()
+  local ex = exercises[#exercises]
+  play.open(source_path(ex))
 end
 
 function M.update()
