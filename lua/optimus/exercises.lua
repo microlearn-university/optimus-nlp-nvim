@@ -107,7 +107,7 @@ return {
     id          = '09_capstone_letter_counting',
     file        = '09_capstone_letter_counting.py',
     title       = 'Capstone: Train a Letter-Counting Transformer',
-    description = "Put it all to work on a real (if tiny) task: label each character with how many times it appears earlier in the string (capped at 2), then train a TinyTransformer end-to-end to predict those labels from raw text — and prove, with held-out data, that it actually learned to count.",
+    description = "Put it all to work on a real (if tiny) task: label each character with how many times it appears elsewhere in the string (capped at 2), then train a TinyTransformer end-to-end to predict those labels from raw text — and prove, with held-out data, that it actually learned to count.",
     hints = {
       'label_sequence: for each position i, you want min(2, <count of s[i] appearing in s[:i]>). s[:i].count(s[i]) gives exactly that count — no need to scan manually.',
       "train_letter_counter, step 1: turn each string into an (input, target) tensor pair. torch.LongTensor([vocab_index.index_of(c) for c in s]) for the input; torch.LongTensor(label_sequence(s)) for the target.",

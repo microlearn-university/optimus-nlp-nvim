@@ -161,7 +161,7 @@ class _Vocab:
 
     A small alphabet is used deliberately: with only 12 symbols, repeated
     characters show up often enough in a 10-character string that the
-    "how many times have I seen this letter before?" labels are reasonably
+    "how many other copies of this letter are there?" labels are reasonably
     balanced across 0/1/2 — which is what makes it possible to tell whether
     a model actually learned to count, rather than just learning to always
     guess the most common label.
@@ -232,7 +232,7 @@ class TestTrainLetterCounter(unittest.TestCase):
                         f"inside the epoch loop")
 
         # The check above can be fooled: roughly half of the dev labels are 0
-        # ("this letter hasn't appeared before"), so a model that has learned
+        # ("this letter appears nowhere else"), so a model that has learned
         # *nothing* and always predicts 0 would already score well on overall
         # accuracy. To confirm the model actually learned to COUNT — not just
         # to recognize the common case — we independently re-run it on the
@@ -252,7 +252,7 @@ class TestTrainLetterCounter(unittest.TestCase):
         nonzero_accuracy = nonzero_correct / nonzero_total
         self.assertGreaterEqual(
             nonzero_accuracy, 0.6,
-            f"on the positions where a letter genuinely DOES repeat earlier in the "
+            f"on the positions where a letter genuinely DOES repeat elsewhere in the "
             f"string, the model was only right {nonzero_accuracy:.0%} of the time "
             f"(expected >= 60%) — even though its overall accuracy looked fine "
             f"({accuracy:.0%}). That pattern (decent overall, weak on the interesting "

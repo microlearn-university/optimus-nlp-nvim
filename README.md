@@ -126,7 +126,7 @@ Progress is written to `~/.local/share/nvim/optimus-nvim/progress.json`.
 
 ## Why this task?
 
-The capstone is adapted from a real NLP homework assignment: given a string, label each character with how many times it has appeared earlier (capped at 2). It is small enough to train on a laptop CPU in a few seconds, yet it requires the model to actually attend back over previous positions — exactly the behavior the causal mask and self-attention you built in exercises 1–7 make possible. Passing it for real (not by memorizing the most common label) is good evidence that what you built actually works the way a Transformer is supposed to.
+The capstone is adapted from a real NLP homework assignment: given a string, label each character with how many times it appears elsewhere in the string, before or after it (capped at 2). It is small enough to train on a laptop CPU in a few seconds, yet it requires the model to actually attend over the other positions and compare letters — exactly what the self-attention you built in exercises 1–7 makes possible. The model uses no causal mask here: a character's label depends on letters after it too, so every position has to see the whole string. Passing it for real (not by memorizing the most common label) is good evidence that what you built actually works the way a Transformer is supposed to.
 
 ## License
 
